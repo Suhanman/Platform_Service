@@ -1,0 +1,39 @@
+# Ollama 앞 문지기 — 설계: prjoect_Develop/first_step_plan.md 3-6-7
+#   방어: (방화벽 DOCKER-USER) → TLS → 출발지 IP → 토큰 → 경로 허용 목록
+#   값은 compose 의 환경변수({$...})에서 읽는다. 바꾼 뒤: docker compose up -d --force-recreate caddy
+
+{$LLM_DOMAIN} {
+	# 443 은 방화벽이 클러스터 IP 만 받으므로 TLS-ALPN 검증이 막힘 → 인증서는 80(HTTP-01)으로만 발급
+	tls {
+		issuer acme {
+			disable_tlsalpn_challenge
+		}
+	}
+
+	log {
+		output stdout
+		format console
+	}
+
+	# route: 적힌 순서대로 실행 (Caddyfile 기본은 지시어 종류별로 재정렬 → 검사보다 프록시가 먼저 실행될 수 있음)
+	route {
+		@not_cluster not remote_ip {$CLUSTER_PUBLIC_IP}
+		respond @not_cluster 403
+
+		@no_token not header Authorization "Bearer {$LLM_TOKEN}"
+		respond @no_token 401
+
+		# 생성에 필요한 것만. /api/pull·/api/delete·/api/create 등 관리 기능은 404
+		@allowed {
+			method GET POST
+			path /api/chat /api/version /api/tags
+		}
+		reverse_proxy @allowed ollama:11434 {
+			transport http {
+				read_timeout 10m # CPU 생성이 느림 (요청 1회 수 분)
+			}
+		}
+
+		respond 404
+	}
+}

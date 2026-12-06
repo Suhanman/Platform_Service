@@ -18,3 +18,6 @@ id_rsa*
 
 # 로컬 개인 설정
 .claude/settings.local.json
+
+# 개인 인수인계 문서
+Python_인수인계.md
