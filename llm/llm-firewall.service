@@ -1,0 +1,23 @@
+# 미니 PC 방화벽 자동 적용 — firewall.sh 를 Docker 시작 뒤에 실행
+# 설치 (llm 폴더에서):
+#   sed "s|@LLM_DIR@|$PWD|g" llm-firewall.service | sudo tee /etc/systemd/system/llm-firewall.service
+#   sudo systemctl daemon-reload && sudo systemctl enable --now llm-firewall
+#
+# 부팅 시: docker 시작 → 이 서비스가 규칙 적용
+# docker 재시작 시: PartOf 로 함께 재시작 → 제거 후 다시 적용
+# 해제: sudo systemctl disable --now llm-firewall  (ExecStop 이 규칙 제거)
+
+[Unit]
+Description=LLM gateway firewall (DOCKER-USER: 443 from cluster IP only)
+After=docker.service
+Requires=docker.service
+PartOf=docker.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=@LLM_DIR@/firewall.sh apply
+ExecStop=@LLM_DIR@/firewall.sh remove
+
+[Install]
+WantedBy=multi-user.target

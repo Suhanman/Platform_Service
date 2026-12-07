@@ -1,0 +1,74 @@
+# 댓글 트래픽 CronJob 명세 — 원본 (prjoect_Develop/first_step_plan.md 6장)
+#
+# 놓는 곳: NFS /home/suhan/manifests/job/traffic.yaml → 매니페스트 관리 화면에서 [apply]
+#   (네임스페이스는 화면이 mentor 로 붙임. kubectl 로 직접 적용하면 -n mentor)
+# 선행 (없으면 파드가 CreateContainerConfigError):
+#   - Secret mentor-llm (키 LLM_TOKEN) — 최상위 인프라 디렉터리 ./secret/, 값 공란 규칙 (infra_guide.md 4-4)
+#   - 이미지 suhannugul/mentor:cronjob_v1 push
+#   - 미니 PC 에 LLM_MODEL 모델 pull
+#
+# 가동 중 (2026-12-07, v1 — 1회용 Job traffic-test-1 로 검증 완료). 새 버전 첫 적용은 suspend: true 로 시작해 1회 수동 실행으로 검증
+#   수동 1회 실행: kubectl -n mentor create job traffic-manual-1 --from=cronjob/traffic
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: traffic
+  labels:
+    app.kubernetes.io/part-of: mlops-platform
+    platform.mentor/job-type: traffic
+spec:
+  suspend: false                               # 가동 (2026-12-07) — 멈추려면 true 로 apply
+  schedule: "0 3 * * *"                        # 매일 03:00 KST (현재 24시간 주기 — 사용자 결정 2026-12-07, 계획은 2시간)
+  timeZone: Asia/Seoul                         # B7 — 기본은 UTC (클러스터 v1.31 지원)
+  concurrencyPolicy: Forbid                    # B6 — 이전 회차가 안 끝났으면 이번 회차 생략
+  startingDeadlineSeconds: 600                 # 컨트롤러 지연 시 10분 넘게 늦은 실행은 생략
+  successfulJobsHistoryLimit: 3                # 최근 결과(종료 메시지)를 화면에서 확인
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    metadata:
+      labels:
+        app.kubernetes.io/part-of: mlops-platform
+        platform.mentor/job-type: traffic
+    spec:
+      backoffLimit: 0                          # 재시도하면 같은 회차 댓글이 중복 저장됨
+      activeDeadlineSeconds: 1800              # LLM 최대 10분 × 2회 + 전송 약 1분 + 여유 (PoC 후 조정)
+      template:
+        metadata:
+          labels:
+            platform.mentor/job-type: traffic
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false  # 쿠버네티스 권한 불필요 (HTTP 호출만)
+          securityContext:
+            runAsUser: 1000
+            runAsGroup: 1000
+            runAsNonRoot: true
+            seccompProfile: {type: RuntimeDefault}
+          containers:
+            - name: traffic
+              image: suhannugul/mentor:cronjob_v1
+              imagePullPolicy: IfNotPresent
+              env:
+                - {name: API_URL, value: "http://mentor-api.mentor.svc.cluster.local:8000"}   # 내부 주소 — Basic Auth 없음
+                - {name: LLM_URL, value: "https://llm.studylink.click"}                       # 미니 PC Caddy
+                - {name: LLM_MODEL, value: "exaone3.5:2.4b"}                                  # 결정 9 — PoC 후 확정
+                - {name: BATCH_SIZE, value: "50"}
+                - {name: TOXIC_RATIO, value: "0.5"}
+                - {name: INTERVAL_SEC, value: "1"}
+                - {name: LLM_TIMEOUT_SEC, value: "600"}
+                - {name: AUTO_LABEL, value: "false"}                                          # 정답은 사람만 (결정 6 개정) — 켜지 말 것
+                - {name: FAIL_RATIO, value: "0.2"}
+                - name: LLM_TOKEN
+                  valueFrom:
+                    secretKeyRef: {name: mentor-llm, key: LLM_TOKEN}
+                - name: JOB_NAME
+                  valueFrom:
+                    fieldRef: {fieldPath: "metadata.labels['job-name']"}
+              terminationMessagePolicy: FallbackToLogsOnError   # 결과 요약 JSON → 화면·파드 상태
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities: {drop: [ALL]}
+              resources:                       # HTTP 대기 위주 (LLM 은 클러스터 밖) — 운영 후 실측으로 조정
+                requests: {cpu: 50m, memory: 64Mi}
+                limits: {cpu: 200m, memory: 128Mi}
