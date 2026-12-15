@@ -57,6 +57,8 @@ CronJob 파드 (클러스터)
          "human_pending":49,"human_reasons":{"auto_label_off":49},"label_conflict":0,"label_failed":0,"avg_latency_ms":45.2}}
 ```
 
+> **해석 주의 (2026-12-15, `prjoect_Develop/sentiment_plan.md`)**: 분류 모델은 이제 **0 긍정 / 1 부정 피드백** 이다. 생성 프롬프트의 `intent`(0 정상 / 1 주의=무례) 와 `toxic` 개수는 그대로 두었으므로(사용자 결정), `match_rate` 는 '무례 의도 vs 부정 판정' 의 일치율일 뿐 모델 정확도가 아니다. 정답은 사람이 화면에서 긍정/부정 기준으로 입력한다 (`AUTO_LABEL=false`).
+
 | status | exit | 의미 |
 |---|---|---|
 | `ok` | 0 | 정상 |

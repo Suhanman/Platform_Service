@@ -19,8 +19,8 @@ CREATE DATABASE IF NOT EXISTS toxicity
 CREATE TABLE IF NOT EXISTS toxicity.comment_feedback (
   id            UUID          NOT NULL DEFAULT UUID()               COMMENT '행 ID (UUID v1, 시간순)',
   text          VARCHAR(300)  NOT NULL                              COMMENT '댓글 원문 (최대 300자)',
-  pred_label    TINYINT       NOT NULL                              COMMENT '모델 판정 0=정상 1=주의',
-  toxic_proba   DOUBLE        NOT NULL                              COMMENT '유해 확률 0~1',
+  pred_label    TINYINT       NOT NULL                              COMMENT '모델 판정 0=긍정 1=부정 (2026-12-15 전환 전: 0=정상 1=주의)',
+  toxic_proba   DOUBLE        NOT NULL                              COMMENT '부정 확률 0~1 (이름은 전환 전 그대로)',
   threshold     DECIMAL(4,3)  NOT NULL                              COMMENT '판정에 쓴 임계값',
   model_name    VARCHAR(100)  NOT NULL                              COMMENT '모델 이름 (예: toxicity-filter)',
   model_version VARCHAR(64)   NOT NULL                              COMMENT '모델 버전 (예: seed-633bdbb4ded6)',

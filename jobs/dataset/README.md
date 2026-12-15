@@ -36,7 +36,7 @@ python:3.14-slim (플랫폼 API 와 같음), PyMySQL 1.2.4, uid/gid 1000 (NFS �
 | 이름 | 기본 | 클러스터에서 주는 곳 |
 |---|---|---|
 | `CSV_DIR` | `/csv` | Job 명세 (PVC `mentor-csv` 마운트 경로) |
-| `SEED_FILE` | `seed.csv` | — |
+| `SEED_FILE` | `seed.csv` | 빈 값(`""`) = seed 사용 안 함. `job.yaml` 은 빈 값 (감정 분류 전환 — `prjoect_Develop/sentiment_plan.md` 0-2) |
 | `DB_HOST` `DB_PORT` `DB_NAME` | 192.168.2.30 / 31306 / toxicity | ConfigMap `mentor-platform-config` |
 | `DB_USER` `DB_PASSWORD` | mentor_app / (필수) | Secret `mentor-platform-db` |
 | `JOB_NAME` | — | 파드 라벨 `job-name` |

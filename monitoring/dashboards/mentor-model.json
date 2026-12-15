@@ -756,8 +756,8 @@
     },
     {
       "type": "timeseries",
-      "title": "유해 판정 비율 (버전별, 1시간)",
-      "description": "임계값 판정 결과 중 '주의' 비율. 모델 교체 전후로 비교.",
+      "title": "부정 판정 비율 (버전별, 1시간)",
+      "description": "임계값 판정 결과 중 '부정' 비율. 모델 교체 전후로 비교.",
       "datasource": {
         "type": "prometheus",
         "uid": "${DS_PROMETHEUS}"
@@ -887,7 +887,7 @@
     {
       "type": "stat",
       "title": "현재 임계값",
-      "description": "확률 ≥ 임계값 → 주의 (플랫폼 THRESHOLD)",
+      "description": "확률 ≥ 임계값 → 부정 (플랫폼 THRESHOLD)",
       "datasource": {
         "type": "prometheus",
         "uid": "${DS_PROMETHEUS}"
@@ -1231,7 +1231,7 @@
     {
       "type": "table",
       "title": "혼동 행렬 (버전별)",
-      "description": "모델 판정 → 사람 정답. 오탐 = 정상 댓글을 주의로, 놓침 = 악성 댓글을 정상으로",
+      "description": "모델 판정 → 사람 정답. 오탐 = 긍정 댓글을 부정으로, 놓침 = 부정 댓글을 긍정으로",
       "datasource": {
         "type": "mysql",
         "uid": "${DS_MYSQL}"
@@ -1242,7 +1242,7 @@
             "type": "mysql",
             "uid": "${DS_MYSQL}"
           },
-          "rawSql": "SELECT model_version AS `모델 버전`,\n       SUM(pred_label = 0 AND true_label = 0) AS `정상→정상`,\n       SUM(pred_label = 1 AND true_label = 0) AS `정상인데 주의 (오탐)`,\n       SUM(pred_label = 0 AND true_label = 1) AS `주의인데 정상 (놓침)`,\n       SUM(pred_label = 1 AND true_label = 1) AS `주의→주의`\nFROM comment_feedback\nWHERE true_label IS NOT NULL\nGROUP BY model_version\nORDER BY MIN(created_at) DESC",
+          "rawSql": "SELECT model_version AS `모델 버전`,\n       SUM(pred_label = 0 AND true_label = 0) AS `긍정→긍정`,\n       SUM(pred_label = 1 AND true_label = 0) AS `긍정인데 부정 (오탐)`,\n       SUM(pred_label = 0 AND true_label = 1) AS `부정인데 긍정 (놓침)`,\n       SUM(pred_label = 1 AND true_label = 1) AS `부정→부정`\nFROM comment_feedback\nWHERE true_label IS NOT NULL\nGROUP BY model_version\nORDER BY MIN(created_at) DESC",
           "format": "table",
           "rawQuery": true,
           "editorMode": "code",
@@ -1272,7 +1272,7 @@
     },
     {
       "type": "timeseries",
-      "title": "일별 분류 수 · 유해 판정 비율",
+      "title": "일별 분류 수 · 부정 판정 비율",
       "description": "DB 기준 (Prometheus 보존 기간 7일과 무관)",
       "datasource": {
         "type": "mysql",
@@ -1284,7 +1284,7 @@
             "type": "mysql",
             "uid": "${DS_MYSQL}"
           },
-          "rawSql": "SELECT $__timeGroupAlias(created_at, 1d), COUNT(*) AS `분류 수`, AVG(pred_label) AS `유해 판정 비율`\nFROM comment_feedback\nWHERE $__timeFilter(created_at)\nGROUP BY 1\nORDER BY 1",
+          "rawSql": "SELECT $__timeGroupAlias(created_at, 1d), COUNT(*) AS `분류 수`, AVG(pred_label) AS `부정 판정 비율`\nFROM comment_feedback\nWHERE $__timeFilter(created_at)\nGROUP BY 1\nORDER BY 1",
           "format": "time_series",
           "rawQuery": true,
           "editorMode": "code",

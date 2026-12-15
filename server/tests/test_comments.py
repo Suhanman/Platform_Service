@@ -69,8 +69,8 @@ def client_for(mode="ok", threshold=0.5):
 
 # ---------------------------------------------------------------------- 판정
 def test_judge_threshold_and_uncertain():
-    assert judge(0.84, 0.5) == {"label": 1, "label_name": "주의", "uncertain": False}
-    assert judge(0.35, 0.5) == {"label": 0, "label_name": "정상", "uncertain": False}
+    assert judge(0.84, 0.5) == {"label": 1, "label_name": "부정", "uncertain": False}
+    assert judge(0.35, 0.5) == {"label": 0, "label_name": "긍정", "uncertain": False}
     assert judge(0.5, 0.5)["label"] == 1                 # 가이드와 같이 >= 임계값이면 1
     assert judge(0.686, 0.5)["uncertain"] is False
     assert judge(0.55, 0.5)["uncertain"] is True
@@ -84,7 +84,7 @@ def test_predict_flow():
         r = c.post("/api/v1/comments/predict", json={"text": "말이 너무 심하네요"})
     assert r.status_code == 200
     body = r.json()
-    assert body["label"] == 1 and body["label_name"] == "주의"
+    assert body["label"] == 1 and body["label_name"] == "부정"
     assert body["toxic_proba"] == pytest.approx(0.840195)
     assert body["threshold"] == 0.5 and body["model"] == MODEL
     assert body["latency_ms"] >= 0

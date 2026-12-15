@@ -14,7 +14,7 @@ MLOps 실습가이드 1부의 댓글 분류 모델을 **학습 + 추론 서버**
 
 | 항목 | 값 |
 |---|---|
-| 문제 | 한국어 댓글 한 줄 → 0 정상 / 1 주의(비난·무례·공격적) |
+| 문제 | 한국어 댓글 한 줄 → 0 긍정(중립 포함) / 1 부정 피드백 (2026-12-15 전환 — 그 전 기준은 0 정상 / 1 주의(무례). `prjoect_Develop/sentiment_plan.md`). `toxic_proba`·`toxicity-filter` 는 이름만 유지, 의미는 부정 확률 |
 | 구성 | TF-IDF 문자 n-gram (3, 6), min_df 2 → 로지스틱 회귀 (Pipeline 하나) |
 | 데이터 | `data/seed.csv` 458행 (가이드 HTML에서 추출, label 1: 250 / 0: 208) |
 | 지표 | f1 0.925 · precision 0.875 · recall 0.98 (평가용 92개, random_state 42) — 운영 중인 모델과 동일 |

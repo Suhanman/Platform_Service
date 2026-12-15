@@ -111,7 +111,7 @@ class StateCollector(Collector):
     def _service(state: Any):
         comments = getattr(state, "comments", None)
         if comments is not None:
-            g = GaugeMetricFamily("mentor_platform_threshold", "현재 유해 판정 임계값 (THRESHOLD)")
+            g = GaugeMetricFamily("mentor_platform_threshold", "현재 부정 판정 임계값 (THRESHOLD)")
             g.add_metric([], comments.settings.threshold)
             yield g
         g = GaugeMetricFamily("mentor_platform_feedback_db_configured", "피드백 DB 설정 여부 (0이면 저장이 꺼져 있음)")

@@ -200,7 +200,7 @@ def test_create_uses_template_file(tmp_path):
     assert spec["activeDeadlineSeconds"] == 300
     assert pod["automountServiceAccountToken"] is False
     assert pod["securityContext"]["runAsUser"] == 1000
-    assert ctr["image"] == "suhannugul/mentor:job-dataset_v1"
+    assert ctr["image"] == "suhannugul/mentor:job-dataset_v2"
     assert {"configMapRef": {"name": "mentor-platform-config"}} in ctr["envFrom"]
     assert {"secretRef": {"name": "mentor-platform-db"}} in ctr["envFrom"]
     assert ctr["terminationMessagePolicy"] == "FallbackToLogsOnError"
@@ -212,11 +212,11 @@ def test_template_edit_applies_to_next_run(tmp_path):
     c, _, creator = make(tmp_path)
     f = tmp_path / "manifests" / "job" / "dataset.yaml"
     with c:
-        f.write_text(TEMPLATE.replace("job-dataset_v1", "job-dataset_v2")
+        f.write_text(TEMPLATE.replace("job-dataset_v2", "job-dataset_v3")
                      .replace("ttlSecondsAfterFinished: 600", "ttlSecondsAfterFinished: 60"), encoding="utf-8")
         r = c.post("/api/v1/datasets")
     assert r.json()["ttl_seconds"] == 60
-    assert creator.calls[0][1]["spec"]["template"]["spec"]["containers"][0]["image"].endswith("job-dataset_v2")
+    assert creator.calls[0][1]["spec"]["template"]["spec"]["containers"][0]["image"].endswith("job-dataset_v3")
 
 
 def test_missing_template_is_400_and_reported(tmp_path):

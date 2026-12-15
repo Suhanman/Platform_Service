@@ -5,7 +5,7 @@ Work 5 에서 이 흐름에 DB 트랜잭션(predictions 저장, 이후 feedback)
 
 환경변수
   MODEL_URL        모델 서버 주소. 클러스터: http://toxicity-filter.mentor:8088 / 로컬: http://localhost:8088
-  THRESHOLD        유해 판정 임계값 (기본 0.5). 확률 >= 임계값 → 1(주의)
+  THRESHOLD        부정 판정 임계값 (기본 0.5). 확률 >= 임계값 → 1(부정)
   MODEL_TIMEOUT    모델 호출 제한 시간(초, 기본 3)
 """
 
@@ -22,7 +22,7 @@ from ..metrics import MODEL_CALL_FAILURES
 
 MAX_TEXT = 300                 # 가이드와 같은 상한 (학습 데이터가 짧은 한 줄 댓글)
 UNCERTAIN_RANGE = (0.4, 0.6)   # 모델이 헷갈리는 구간 — 피드백 후보 (가이드 04장)
-LABEL_NAMES = {0: "정상", 1: "주의"}
+LABEL_NAMES = {0: "긍정", 1: "부정"}   # 0 = 긍정(중립 포함). 내부 이름 toxic_proba = 부정 확률 (sentiment_plan.md)
 
 
 class CommentError(Exception):

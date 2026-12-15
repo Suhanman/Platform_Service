@@ -12,7 +12,7 @@ router = APIRouter(prefix="/api/v1/feedback", tags=["feedback"])
 
 
 class LabelBody(BaseModel):
-    true_label: Literal[0, 1]   # 0 정상 / 1 주의
+    true_label: Literal[0, 1]   # 0 긍정(중립 포함) / 1 부정
 
 
 def repo_of(request: Request) -> FeedbackRepo:

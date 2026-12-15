@@ -138,7 +138,7 @@ function mountDataset(el) {
       <table>
         <thead><tr>
           <th>이름</th><th class="num">전체</th><th class="num">seed</th><th class="num">DB</th>
-          <th>정상 / 주의</th><th>생성 시각</th>
+          <th>긍정 / 부정</th><th>생성 시각</th>
         </tr></thead>
         <tbody>${d.items.map((it) => html`
           <tr tabindex="0" data-name="${it.name}" class="${state.open === it.name ? "selected" : ""}">
@@ -170,7 +170,7 @@ function mountDataset(el) {
         <dl class="kv pad">
           <dt>파일</dt><dd class="mono">${x.file}</dd>
           <dt>행</dt><dd>${x.rows} (seed ${x.sources?.seed?.rows ?? "없음"} + DB ${x.sources?.db?.rows ?? 0})</dd>
-          <dt>정상 / 주의</dt><dd>${counts(x.label_counts)}</dd>
+          <dt>긍정 / 부정</dt><dd>${counts(x.label_counts)}</dd>
           <dt>생성</dt><dd>${fmtTime(x.created_at)} · Job <span class="mono">${x.job ?? "-"}</span></dd>
           <dt>sha256</dt><dd class="mono small">${x.sha256}</dd>
           ${x.sources?.seed ? html`<dt>seed sha256</dt><dd class="mono small">${x.sources.seed.sha256}</dd>` : ""}
