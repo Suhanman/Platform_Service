@@ -69,6 +69,17 @@ def test_build_contains_counts_and_topics():
     assert info["mode"] == "explore"
 
 
+def test_build_picks_emotions_from_both_sides():
+    messages, info = prompt.build(50, 0.5, random.Random(1))
+    user = messages[1]["content"]
+    k = prompt.EMOTIONS_PER_SIDE
+    pos, neg = info["emotions"][:k], info["emotions"][k:]
+    assert len(set(pos)) == len(set(neg)) == k
+    assert set(pos) <= set(prompt.POSITIVE_EMOTIONS) and set(neg) <= set(prompt.NEGATIVE_EMOTIONS)
+    assert f"intent 0: {', '.join(pos)}" in user and f"intent 1: {', '.join(neg)}" in user
+    assert prompt.build(50, 0.5, random.Random(2))[1]["emotions"] != info["emotions"]   # 회차마다 달라짐
+
+
 def test_examples_not_in_seed_or_eval():
     """예시를 LLM 이 베끼면 seed·eval 과 같은 문장이 들어감 → 평가 누수. 예시는 두 파일에 없어야 한다."""
     texts = set()

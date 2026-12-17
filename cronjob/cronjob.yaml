@@ -4,9 +4,10 @@
 #   (네임스페이스는 화면이 mentor 로 붙임. kubectl 로 직접 적용하면 -n mentor)
 # 선행 (없으면 파드가 CreateContainerConfigError):
 #   - Secret mentor-llm (키 LLM_TOKEN) — 최상위 인프라 디렉터리 ./secret/, 값 공란 규칙 (infra_guide.md 4-4)
-#   - 이미지 suhannugul/mentor:cronjob_v1 push
+#   - 이미지 suhannugul/mentor:cronjob_v3 push
 #   - 미니 PC 에 LLM_MODEL 모델 pull
 #
+# v3 (2026-12-17): 프롬프트를 다양한 감정으로 변경 (emotion_prompt_plan.md). v2 는 폐기된 태그. 롤백은 cronjob_v1
 # 가동 중 (2026-12-07, v1 — 1회용 Job traffic-test-1 로 검증 완료). 새 버전 첫 적용은 suspend: true 로 시작해 1회 수동 실행으로 검증
 #   수동 1회 실행: kubectl -n mentor create job traffic-manual-1 --from=cronjob/traffic
 apiVersion: batch/v1
@@ -46,7 +47,7 @@ spec:
             seccompProfile: {type: RuntimeDefault}
           containers:
             - name: traffic
-              image: suhannugul/mentor:cronjob_v1
+              image: suhannugul/mentor:cronjob_v3
               imagePullPolicy: IfNotPresent
               env:
                 - {name: API_URL, value: "http://mentor-api.mentor.svc.cluster.local:8000"}   # 내부 주소 — Basic Auth 없음

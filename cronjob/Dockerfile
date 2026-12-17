@@ -1,5 +1,5 @@
 # 댓글 트래픽 CronJob 이미지 (prjoect_Develop/first_step_plan.md 6장)
-#   docker build -t suhannugul/mentor:cronjob_v1 .
+#   docker build -t suhannugul/mentor:cronjob_v3 .
 #
 # 미니 PC LLM 에 댓글 50개 생성 요청 → 플랫폼 서버 predict 순차 전송 → 3-5 라벨 규칙 → 종료 메시지 요약
 # 이미지에는 토큰·주소를 넣지 않는다 (토큰은 Secret mentor-llm, 주소는 CronJob 명세 환경변수)

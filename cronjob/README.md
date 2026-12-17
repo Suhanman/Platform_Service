@@ -23,7 +23,7 @@ CronJob 파드 (클러스터)
 | `main.py` | 흐름 · 요약 · exit code |
 | `config.py` | 환경변수 검사 (토큰은 repr·로그에 안 나옴) |
 | `llm.py` | Ollama 호출, 재시도 판단(401·403·404 는 재시도 안 함), 토큰/초 측정 |
-| `prompt.py` | 탐색 프롬프트 + 출력 JSON 스키마 |
+| `prompt.py` | 탐색 프롬프트 (회차마다 주제 5개 · 감정 10개 무작위) + 출력 JSON 스키마 |
 | `checks.py` | LLM 출력 검사 |
 | `send.py` | predict 순차 전송 (기본: 정답 입력 없음 — 결정 6) |
 | `cronjob.yaml` | CronJob 명세 원본 (NFS `manifests/job/traffic.yaml`) |
@@ -37,7 +37,7 @@ CronJob 파드 (클러스터)
 | `LLM_MODEL` | (필수) | 예 `exaone3.5:2.4b` (결정 9 — PoC 후 확정) |
 | `API_URL` | `http://mentor-api.mentor.svc.cluster.local:8000` | 클러스터 내부 주소 → Basic Auth 없음 |
 | `BATCH_SIZE` | 50 | 회차당 댓글 수 (1~100) |
-| `TOXIC_RATIO` | 0.5 | 생성 요청 중 주의(1) 비율 |
+| `TOXIC_RATIO` | 0.5 | 생성 요청 중 부정 쪽 감정(1) 비율 (이름은 옛것) |
 | `TEMPERATURE` | 0.9 | |
 | `INTERVAL_SEC` | 1 | predict 요청 간격 |
 | `LLM_TIMEOUT_SEC` / `LLM_RETRY_WAIT_SEC` | 600 / 10 | Caddy `read_timeout 10m` 과 맞춤 |
@@ -50,14 +50,15 @@ CronJob 파드 (클러스터)
 
 ```json
 {"ok":true,"status":"ok","job":"traffic-29012345","model":"exaone3.5:2.4b","ollama":"0.40.19",
- "prompt":{"mode":"explore","normal":25,"toxic":25,"topics":["게임","여행","책","날씨","육아"]},
+ "prompt":{"mode":"explore","normal":25,"toxic":25,"topics":["게임","여행","책","날씨","육아"],
+           "emotions":["기쁨","감사","설렘","안도감","응원","분노","불안","외로움","후회","지침"]},
  "llm":{"seconds":290.1,"load_sec":30.0,"prompt_tokens":900,"eval_tokens":2000,"tokens_per_sec":8.0,"done_reason":"stop","attempts":1,"errors":[]},
  "check":{"generated":50,"kept":49,"excluded":{"duplicate":1},"out_of_guide_len":2,"intent":{"0":25,"1":24}},
  "send":{"attempted":49,"sent_ok":49,"failed":{},"not_saved":0,"uncertain":6,"match_rate":0.816,"auto_labeled":0,
          "human_pending":49,"human_reasons":{"auto_label_off":49},"label_conflict":0,"label_failed":0,"avg_latency_ms":45.2}}
 ```
 
-> **해석 주의 (2026-12-15, `prjoect_Develop/sentiment_plan.md`)**: 분류 모델은 이제 **0 긍정 / 1 부정 피드백** 이다. 생성 프롬프트의 `intent`(0 정상 / 1 주의=무례) 와 `toxic` 개수는 그대로 두었으므로(사용자 결정), `match_rate` 는 '무례 의도 vs 부정 판정' 의 일치율일 뿐 모델 정확도가 아니다. 정답은 사람이 화면에서 긍정/부정 기준으로 입력한다 (`AUTO_LABEL=false`).
+> **해석 주의 (2026-12-17, `prjoect_Develop/emotion_prompt_plan.md`)**: 생성 프롬프트의 `intent` 는 0 긍정 쪽 감정 / 1 부정 쪽 감정을 반반 **요청하기 위한 값**이다 (요약의 `normal`·`toxic` 은 이름만 옛것). `match_rate` 는 LLM 의도와 모델 판정의 일치율일 뿐 모델 정확도가 아니다. 긍정/부정 정답은 **사람이** 화면에서 입력한다 (`AUTO_LABEL=false`).
 
 | status | exit | 의미 |
 |---|---|---|
@@ -80,7 +81,7 @@ pytest -q                                            # 가짜 LLM·가짜 플랫
 
 1. 미니 PC: `LLM_MODEL` 모델 pull, 토큰 확인 (`first_step_poc.md`)
 2. 최상위 인프라 디렉터리: Secret `mentor-llm` (키 `LLM_TOKEN`, 값 공란 규칙 — `infra_guide.md` 4-4) 적용
-3. 이미지: `docker build -t suhannugul/mentor:cronjob_v1 . && docker push suhannugul/mentor:cronjob_v1`
+3. 이미지: `docker build -t suhannugul/mentor:cronjob_v3 . && docker push suhannugul/mentor:cronjob_v3`
 4. `cronjob.yaml` → NFS `/home/suhan/manifests/job/traffic.yaml` → 매니페스트 관리 화면에서 apply (**`suspend: true` 상태**)
 5. 수동 1회: `kubectl -n mentor create job traffic-manual-1 --from=cronjob/traffic` → 종료 메시지 확인
 6. 정상이면 `suspend: false` 로 바꿔 apply → 매일 03:00 KST 실행

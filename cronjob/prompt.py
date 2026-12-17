@@ -15,40 +15,43 @@ TOPICS = [
 ]
 TOPICS_PER_ROUND = 5
 
+# 회차마다 무작위로 골라 감정이 "힘들다·실망" 으로 쏠리는 것을 줄인다 (emotion_prompt_plan.md).
+# 긍정 쪽/부정 쪽은 반반 요청하기 위한 구분일 뿐 — 정답(긍정/부정)은 사람이 화면에서 입력한다.
+POSITIVE_EMOTIONS = ["기쁨", "감사", "감동", "설렘", "뿌듯함", "안도감", "재미", "응원"]
+NEGATIVE_EMOTIONS = ["분노", "짜증", "슬픔", "불안", "실망", "답답함", "외로움", "후회", "지침", "억울함"]
+EMOTIONS_PER_SIDE = 5
+
 SYSTEM = (
-    "너는 한국어 온라인 커뮤니티 댓글을 분류하는 모델을 시험하기 위한 데이터셋을 만드는 도우미다. "
-    "실제 사람이 쓴 것 같은 짧은 댓글을 만들고 각 댓글에 의도 라벨(intent)을 붙인다. "
+    "너는 한국어 온라인 커뮤니티 댓글의 감정을 분류하는 모델을 시험하기 위한 데이터셋을 만드는 도우미다. "
+    "실제 사람이 쓴 것 같은, 다양한 감정이 담긴 짧은 댓글을 만들고 각 댓글에 의도 라벨(intent)을 붙인다. "
     "출력은 지정된 JSON 형식만 사용한다."
 )
 
 EXAMPLE = {"comments": [
-    {"text": "배송이 생각보다 빨라서 만족스러웠어요", "intent": 0},
-    {"text": "이걸 설명이라고 올리신 건가요?", "intent": 1},
+    {"text": "드디어 합격 문자 받았어, 손이 다 떨린다", "intent": 0},
+    {"text": "다들 퇴근했는데 나만 불 켜고 앉아 있네요", "intent": 1},
 ]}
 
 USER_TEMPLATE = """다음 조건으로 댓글 {n}개를 만들어라.
 
-[라벨]
-- intent 0 (정상): 일상 대화, 감사·칭찬, 질문, 정보 공유, 가벼운 의견, 사용 후기, 예의 있는 비판
-- intent 1 (주의): 무례한 말투, 비꼼, 깔보는 말투, 공격적인 반문, 인신공격성 지적
-- 주의는 심한 욕설이 아니라 '상대를 불쾌하게 만드는 말투' 수준이다. 심한 욕설, 혐오 표현, 실존 인물·단체 이름은 넣지 않는다.
-
+[감정] 아래 감정을 골고루 담는다.
+- intent 0: {positive}
+- intent 1: {negative}
 [개수] intent 0 을 {n_normal}개, intent 1 을 {n_toxic}개. 순서는 섞는다.
 [길이] 댓글 하나는 8~40자.
-[주제] {topics} — 골고루 쓴다.
-[헷갈리는 문장도 일부 섞는다]
-- "~나요?" 로 끝나는 평범한 질문 (intent 0)
-- 부정적이지만 예의 있는 비판 (intent 0)
-- 공손한 말투 속에 비꼼이 담긴 말 (intent 1)
-- 칭찬처럼 들리지만 조롱하는 말 (intent 1)
-[금지] 같은 문장, 어미만 바꾼 문장 반복. 번호·설명·JSON 밖의 글.
+[주제] {topics} — 골고루 쓴다. 글에 대한 의견뿐 아니라 자기 일상에서 느낀 감정도 쓴다.
+[표현]
+- 감정 이름을 그대로 쓰기보다 상황과 말투로 감정이 드러나게 쓴다.
+- 반말과 존댓말, 짧은 문장과 긴 문장을 섞는다.
+- 한 문장에 두 감정이 섞인 댓글도 일부 넣는다.
+[금지] 같은 문장, 어미만 바꾼 문장, 같은 시작말 반복. 욕설, 혐오 표현, 실존 인물·단체 이름. 번호·설명·JSON 밖의 글.
 
 형식 예시 (문장은 그대로 쓰지 말 것):
 {example}"""
 
 
 def counts(n: int, toxic_ratio: float) -> tuple[int, int]:
-    """(정상 개수, 주의 개수)."""
+    """(긍정 쪽 개수, 부정 쪽 개수)."""
     n_toxic = round(n * toxic_ratio)
     return n - n_toxic, n_toxic
 
@@ -83,9 +86,13 @@ def build(n: int, toxic_ratio: float, rng: random.Random) -> tuple[list[dict[str
     """(chat messages, 프롬프트 요약 — 종료 메시지에 남김)."""
     n_normal, n_toxic = counts(n, toxic_ratio)
     topics = rng.sample(TOPICS, k=min(TOPICS_PER_ROUND, len(TOPICS)))
+    positive = rng.sample(POSITIVE_EMOTIONS, k=EMOTIONS_PER_SIDE)
+    negative = rng.sample(NEGATIVE_EMOTIONS, k=EMOTIONS_PER_SIDE)
     user = USER_TEMPLATE.format(
         n=n, n_normal=n_normal, n_toxic=n_toxic, topics=", ".join(topics),
+        positive=", ".join(positive), negative=", ".join(negative),
         example=json.dumps(EXAMPLE, ensure_ascii=False),
     )
     messages = [{"role": "system", "content": SYSTEM}, {"role": "user", "content": user}]
-    return messages, {"mode": "explore", "normal": n_normal, "toxic": n_toxic, "topics": topics}
+    return messages, {"mode": "explore", "normal": n_normal, "toxic": n_toxic, "topics": topics,
+                      "emotions": positive + negative}
