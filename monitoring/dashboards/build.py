@@ -195,10 +195,10 @@ ORDER BY MIN(created_at) DESC
 
 CONFUSION_SQL = """
 SELECT model_version AS `모델 버전`,
-       SUM(pred_label = 0 AND true_label = 0) AS `정상→정상`,
-       SUM(pred_label = 1 AND true_label = 0) AS `정상인데 주의 (오탐)`,
-       SUM(pred_label = 0 AND true_label = 1) AS `주의인데 정상 (놓침)`,
-       SUM(pred_label = 1 AND true_label = 1) AS `주의→주의`
+       SUM(pred_label = 0 AND true_label = 0) AS `긍정→긍정`,
+       SUM(pred_label = 1 AND true_label = 0) AS `긍정인데 부정 (오탐)`,
+       SUM(pred_label = 0 AND true_label = 1) AS `부정인데 긍정 (놓침)`,
+       SUM(pred_label = 1 AND true_label = 1) AS `부정→부정`
 FROM comment_feedback
 WHERE true_label IS NOT NULL
 GROUP BY model_version
@@ -215,7 +215,7 @@ ORDER BY MIN(created_at) DESC
 """
 
 DAILY_SQL = """
-SELECT $__timeGroupAlias(created_at, 1d), COUNT(*) AS `분류 수`, AVG(pred_label) AS `유해 판정 비율`
+SELECT $__timeGroupAlias(created_at, 1d), COUNT(*) AS `분류 수`, AVG(pred_label) AS `부정 판정 비율`
 FROM comment_feedback
 WHERE $__timeFilter(created_at)
 GROUP BY 1
@@ -271,17 +271,17 @@ def model_dashboard() -> dict:
         {"id": "convertFieldType", "options": {"conversions": [{"targetField": "le", "destinationType": "string"}]}},
     ]
     L.add(proba, 12, 9)
-    L.add(timeseries("유해 판정 비율 (버전별, 1시간)", [prom(
+    L.add(timeseries("부정 판정 비율 (버전별, 1시간)", [prom(
         f'sum by (model_version) (increase(mentor_platform_classify_total{{{JOB},pred_label="1"}}[1h])) / '
         f"sum by (model_version) (increase(mentor_platform_classify_total{{{JOB}}}[1h]))", "{{model_version}}")],
-        desc="임계값 판정 결과 중 '주의' 비율. 모델 교체 전후로 비교.", unit="percentunit", decimals=1), 12, 9)
+        desc="임계값 판정 결과 중 '부정' 비율. 모델 교체 전후로 비교.", unit="percentunit", decimals=1), 12, 9)
     L.add(stat("학습 범위 밖 입력 (32자 초과)", [prom(
         f'1 - sum(increase(toxicity_input_length_chars_bucket{{{JOB},le="32.0"}}[$__range])) / '
         f"sum(increase(toxicity_input_length_chars_count{{{JOB}}}[$__range]))", instant=True)],
         desc="학습 데이터는 9~32자 짧은 댓글 → 이보다 긴 입력은 모델이 배운 적 없는 형태",
         unit="percentunit", decimals=1, thresholds=[(None, "green"), (0.3, "orange"), (0.6, "red")]), 6, 5)
     L.add(stat("현재 임계값", [prom(f"max(mentor_platform_threshold{{{JOB}}})", instant=True)],
-               desc="확률 ≥ 임계값 → 주의 (플랫폼 THRESHOLD)", decimals=2), 6, 5)
+               desc="확률 ≥ 임계값 → 부정 (플랫폼 THRESHOLD)", decimals=2), 6, 5)
     L.add(stat("재학습 가능 데이터 (정답 있음)", [sql(RETRAIN_READY_SQL)],
                desc="사람이 정답을 입력한 분류 결과 수 (DB)"), 6, 5)
     L.add(stat("전체 분류 (대시보드 기간)", [prom(
@@ -295,8 +295,8 @@ def model_dashboard() -> dict:
     L.add(table("정답 입력률", [sql(LABEL_RATE_SQL)], desc="버전별 분류 수 중 사람이 정답을 입력한 비율",
                 overrides=[unit_override("정답 입력률", "percentunit", 1)]), 10, 8)
     L.add(table("혼동 행렬 (버전별)", [sql(CONFUSION_SQL)],
-                desc="모델 판정 → 사람 정답. 오탐 = 정상 댓글을 주의로, 놓침 = 악성 댓글을 정상으로"), 14, 7)
-    L.add(timeseries("일별 분류 수 · 유해 판정 비율", [sql(DAILY_SQL, fmt="time_series")],
+                desc="모델 판정 → 사람 정답. 오탐 = 긍정 댓글을 부정으로, 놓침 = 부정 댓글을 긍정으로"), 14, 7)
+    L.add(timeseries("일별 분류 수 · 부정 판정 비율", [sql(DAILY_SQL, fmt="time_series")],
                      desc="DB 기준 (Prometheus 보존 기간 7일과 무관)", bars=True), 10, 7)
 
     L.row("리소스 (cAdvisor)")

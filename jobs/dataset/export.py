@@ -11,6 +11,7 @@
 환경변수
   CSV_DIR       기본 /csv       (NFS /home/suhan/csv 마운트 경로)
   SEED_FILE     기본 seed.csv   (CSV_DIR 안. 없으면 DB 행만으로 생성)
+                빈 값("") = seed 를 쓰지 않음 — 감정 분류 전환 후 기본 (prjoect_Develop/sentiment_plan.md 0-2)
   DB_HOST · DB_PORT · DB_NAME · DB_USER · DB_PASSWORD   (플랫폼 API 와 같은 이름)
   JOB_NAME      Job 이름 (Job 명세가 파드 라벨에서 주입). 요약에 기록
   TERMINATION_LOG  기본 /dev/termination-log — 결과 요약 한 줄 (플랫폼 화면이 파드 상태에서 읽음)
@@ -189,13 +190,17 @@ def report(path: str, summary: dict) -> None:
 
 def main() -> int:
     csv_dir = Path(os.getenv("CSV_DIR", "/csv"))
-    seed_file = os.getenv("SEED_FILE", "seed.csv")
+    seed_file = os.getenv("SEED_FILE", "seed.csv").strip()   # 빈 값 = seed 사용 안 함 (DB 정답만)
     term_log = os.getenv("TERMINATION_LOG", "/dev/termination-log")
     job = os.getenv("JOB_NAME") or None
     try:
-        seed = read_seed(csv_dir / seed_file)
-        print(f"seed: {f'{len(seed[0])}행 ({seed_file})' if seed else f'없음 ({csv_dir / seed_file}) → DB 행만 사용'}",
-              flush=True)
+        if not seed_file:
+            seed = None
+            print("seed: 사용 안 함 (SEED_FILE 빈 값) → DB 행만 사용", flush=True)
+        else:
+            seed = read_seed(csv_dir / seed_file)
+            print(f"seed: {f'{len(seed[0])}행 ({seed_file})' if seed else f'없음 ({csv_dir / seed_file}) → DB 행만 사용'}",
+                  flush=True)
         db = DbSettings.from_env()
         db_rows = fetch_feedback(db)
         print(f"DB: {len(db_rows)}행 ({db.user}@{db.host}:{db.port}/{db.name}, 정답 있는 행)", flush=True)

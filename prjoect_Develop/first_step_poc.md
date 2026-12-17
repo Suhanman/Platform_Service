@@ -1,7 +1,7 @@
 # first_step PoC 계획 — 미니 PC 로컬 LLM (외부망 · 공인 IP)
 
 > 상위 계획: `first_step_plan.md` 3-6 (승인 2026-12-03)
-> 준비된 파일: `llm/compose.yaml` · `llm/Caddyfile` · `llm/env.example`
+> 준비된 파일: `llm/compose.yaml` · `llm/Caddyfile` · `llm/env.example` · `llm/firewall.sh` · `llm/llm-firewall.service` (P1, 2026-12-07)
 > 상태: **계획** — 아래 "결정 필요" 확정 후 단계별 진행
 
 ---
@@ -31,7 +31,7 @@
 | 4. `.env` | `env.example` 복사 → 클러스터 공인 IP(클러스터 파드에서 확인), 토큰(무작위 32바이트) 채움, 권한 600 | 🧑 | `docker compose config` 오류 없음 |
 | 5. 기동 | Caddyfile 문법 검증(**레포에서 미검증 — 여기서 처음**), compose 기동, 인증서 발급, 모델 2개 pull | 🧑 | 컨테이너 정상, 인증서 발급 로그(= 80 도달), Ollama 가 127.0.0.1 에만 열림 |
 | 6. 443 도달 | 방화벽 적용 **전**, 휴대폰 LTE 로 `https://llm.studylink.click/api/version` | 🧑 | 403 (Caddy 응답 = 443 도달, ISP 차단 없음) |
-| 7. 방화벽 | 443 은 클러스터 공인 IP 만 받도록 — ufw 는 Docker 포트를 막지 못하므로 **DOCKER-USER 체인** 사용, 재부팅 후에도 유지 | 🧑 | 결정 P1 방식으로 적용 |
+| 7. 방화벽 | 443 은 클러스터 공인 IP 만 받도록 — ufw 는 Docker 포트를 막지 못하므로 **DOCKER-USER 체인** 사용, 재부팅 후에도 유지 | 🧑 | `llm/firewall.sh` + `llm-firewall.service` 로 적용 (P1 가) |
 | 8. 보안 검증 | 4장 표 | 🧑 | 전부 기대값 |
 | 9. 모델 측정 | 같은 프롬프트로 모델당 정상 25 · 주의 25 · 경계 25(5종×5) 생성 | 🧑 | 5장 지표 수집 (결정 P2 방식) |
 | 10. 라벨 확인 | 생성 문장의 의도 라벨이 맞는지 사람이 판정 (의도 라벨은 가리고) | 🧑 | 모델·그룹별 정확도 |
@@ -75,7 +75,7 @@
 
 | # | 내용 | 선택지 | 제안 |
 |---|---|---|---|
-| P1 | 방화벽(7단계) 적용 방식 | 가. DOCKER-USER 규칙을 스크립트 + systemd 로 (부팅 시 자동) / 나. 사람이 명령으로 직접 적용 + `iptables-persistent` 저장 | 가 — 재부팅 후 빠짐 방지. 다만 DOCKER-USER 체인은 docker 시작 후 생겨서 저장·복원 순서 문제가 있음 |
+| P1 | 방화벽(7단계) 적용 방식 | 가. DOCKER-USER 규칙을 스크립트 + systemd 로 (부팅 시 자동) / 나. 사람이 명령으로 직접 적용 + `iptables-persistent` 저장 | **결정: 가 (2026-12-07)** — systemd `After=docker.service` 로 순서 문제 해결, 규칙 주석 `llm-firewall` 기준 멱등 적용. 허용 IP 는 클러스터 파드에서 확인한 출구 IP (2026-12-07 1회용 파드 확인 — `.env` 의 `CLUSTER_PUBLIC_IP` 와 일치, 토큰 없이 401) |
 | P2 | 모델 측정(9단계) 도구 | 가. 측정 스크립트 작성 (같은 프롬프트·고정 시드, 결과 CSV) / 나. 사람이 `ollama run` 으로 직접 생성 후 수기 기록 | 가 — 두 모델을 같은 조건으로 비교하고, 프롬프트를 이후 생성 CronJob 에 재사용 |
 
 - P1·P2 가 "가" 로 정해지면 해당 파일은 **별도 승인 후** 작성

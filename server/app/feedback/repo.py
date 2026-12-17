@@ -40,7 +40,7 @@ FILTERS: dict[str, str] = {
     "labeled": "true_label IS NOT NULL",
     "wrong": "true_label IS NOT NULL AND true_label <> pred_label",
 }
-LABEL_NAMES = {0: "정상", 1: "주의"}
+LABEL_NAMES = {0: "긍정", 1: "부정"}   # comments/service.py 와 같게
 
 
 class FeedbackError(Exception):
@@ -170,7 +170,7 @@ class FeedbackRepo:
 
     def set_label(self, item_id: str, true_label: int) -> dict[str, Any]:
         if true_label not in (0, 1):
-            raise FeedbackError(400, "true_label 은 0(정상) 또는 1(주의) 이어야 합니다.")
+            raise FeedbackError(400, "true_label 은 0(긍정) 또는 1(부정) 이어야 합니다.")
         item_id = parse_id(item_id)
 
         def q(cur):

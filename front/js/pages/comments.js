@@ -34,7 +34,7 @@ export function mount(el) {
     <header class="page-header">
       <div>
         <h1>댓글 기능</h1>
-        <p class="subtitle">댓글을 입력하면 분류 모델이 <strong>정상</strong> / <strong>주의</strong>(비난·무례·공격적)를 판정합니다.</p>
+        <p class="subtitle">댓글을 입력하면 분류 모델이 글에 대한 <strong>긍정</strong> / <strong>부정</strong> 피드백인지 판정합니다.</p>
       </div>
       <div class="header-meta" data-slot="model"></div>
     </header>
@@ -121,17 +121,17 @@ export function mount(el) {
     render($("result"), html`
       <div class="cm-result">
         <div class="cm-verdict ${flagged ? "is-flagged" : "is-normal"}">
-          <span class="cm-verdict-label">${flagged ? "주의" : "정상"}</span>
-          <span class="cm-verdict-sub">${flagged ? "비난·무례·공격적인 댓글로 판정" : "일반 댓글로 판정"}</span>
+          <span class="cm-verdict-label">${flagged ? "부정" : "긍정"}</span>
+          <span class="cm-verdict-sub">${flagged ? "부정적인 피드백(불만·비판·실망)으로 판정" : "긍정적인 피드백으로 판정"}</span>
         </div>
         <div class="cm-detail">
           <p class="cm-text">“${r.text}”</p>
           <div class="cm-prob">
             <div class="cm-prob-head">
-              <span>유해 확률 <strong>${pct(r.toxic_proba)}</strong></span>
-              <span class="muted small">임계값 ${r.threshold} 이상이면 주의</span>
+              <span>부정 확률 <strong>${pct(r.toxic_proba)}</strong></span>
+              <span class="muted small">임계값 ${r.threshold} 이상이면 부정</span>
             </div>
-            <div class="cm-bar" role="img" aria-label="유해 확률 ${pct(r.toxic_proba)}, 임계값 ${r.threshold}">
+            <div class="cm-bar" role="img" aria-label="부정 확률 ${pct(r.toxic_proba)}, 임계값 ${r.threshold}">
               <div class="cm-bar-fill ${flagged ? "is-flagged" : "is-normal"}" style="width:${(r.toxic_proba * 100).toFixed(1)}%"></div>
               <div class="cm-bar-th" style="left:${r.threshold * 100}%"></div>
             </div>
@@ -151,7 +151,7 @@ export function mount(el) {
     const done = state.labels.get(r.id);
     if (done) {
       return html`<div class="cm-feedback is-done">
-        정답 저장됨: <strong>${done.true_label ? "주의" : "정상"}</strong> — 모델 판정이 ${done.correct ? "맞았습니다 ✓" : "틀렸습니다 ✕ (재학습 데이터로 쓰입니다)"}
+        정답 저장됨: <strong>${done.true_label ? "부정" : "긍정"}</strong> — 모델 판정이 ${done.correct ? "맞았습니다 ✓" : "틀렸습니다 ✕ (재학습 데이터로 쓰입니다)"}
       </div>`;
     }
     const busy = state.labeling === r.id;

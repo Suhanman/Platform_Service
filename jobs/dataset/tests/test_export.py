@@ -123,6 +123,21 @@ def test_main_success_writes_termination_message(tmp_path, monkeypatch):
     assert msg["ok"] is True and msg["rows"] == 2 and msg["seed"] == 1 and msg["db"] == 1
 
 
+def test_main_empty_seed_file_skips_seed(tmp_path, monkeypatch, capsys):
+    write_seed(tmp_path, 'label,text\n0,"a"\n')   # 파일이 있어도 빈 값이면 읽지 않는다
+    term = tmp_path / "term.log"
+    monkeypatch.setenv("CSV_DIR", str(tmp_path))
+    monkeypatch.setenv("SEED_FILE", "")
+    monkeypatch.setenv("TERMINATION_LOG", str(term))
+    monkeypatch.setenv("DB_PASSWORD", "x")
+    monkeypatch.setattr(export, "fetch_feedback", lambda s: [(1, "b"), (0, "c")])
+
+    assert export.main() == 0
+    msg = json.loads(term.read_text(encoding="utf-8"))
+    assert msg["rows"] == 2 and msg["seed"] is None and msg["db"] == 2
+    assert "사용 안 함" in capsys.readouterr().out
+
+
 def test_main_failure_reports_reason(tmp_path, monkeypatch):
     term = tmp_path / "term.log"
     monkeypatch.setenv("CSV_DIR", str(tmp_path))

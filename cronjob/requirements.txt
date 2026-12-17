@@ -1,0 +1,2 @@
+# 트래픽 CronJob — 플랫폼 API(server/requirements.txt)와 같은 고정 버전
+httpx==0.28.1

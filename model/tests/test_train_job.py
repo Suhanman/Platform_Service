@@ -67,6 +67,25 @@ def test_eval_csv_is_guide_test_split(tmp_path):
     assert out.read_bytes() == EVAL.read_bytes()
 
 
+def test_make_eval_from_feedback_source(tmp_path):
+    """--source: 공백 정리 → 라벨 충돌 문장 제외 → 중복 제거 → 같은 층화 분할 20%. 다시 만들어도 같은 파일."""
+    rows = [(i % 2, f" 문장 {i} ") for i in range(100)]
+    rows += [(0, "문장 0"), (1, "엇갈림"), (0, "엇갈림"), (1, "  ")]
+    src = tmp_path / "dataset.csv"
+    pd.DataFrame(rows, columns=["label", "text"]).to_csv(src, index=False)
+
+    df, stats = make_eval.clean_source(pd.read_csv(src, keep_default_na=False))
+    assert stats == {"rows_in": 103, "conflict_texts": 1, "conflict_rows": 2, "duplicate_rows": 1, "rows_out": 100}
+    assert "엇갈림" not in set(df["text"])
+
+    out1, out2 = tmp_path / "e1.csv", tmp_path / "e2.csv"
+    assert make_eval.make_eval(SEED, out1, src) == 20
+    make_eval.make_eval(SEED, out2, src)
+    assert out1.read_bytes() == out2.read_bytes()
+    ev = pd.read_csv(out1)
+    assert ev["label"].value_counts().to_dict() == {0: 10, 1: 10}
+
+
 # ---------------------------------------------------------------- 정리 규칙 (train.md 4-2)
 def frame(rows):
     return pd.DataFrame([{"label": l, "text": t, "fb": fb} for l, t, fb in rows])

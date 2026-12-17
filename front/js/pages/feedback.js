@@ -79,7 +79,7 @@ export function mount(el) {
       <table class="fb-table">
         <thead><tr>
           <th scope="col">시각</th><th scope="col">댓글</th><th scope="col">모델 판정</th>
-          <th scope="col" class="num">유해 확률</th><th scope="col">사람 정답</th><th scope="col">결과</th><th scope="col">모델 버전</th>
+          <th scope="col" class="num">부정 확률</th><th scope="col">사람 정답</th><th scope="col">결과</th><th scope="col">모델 버전</th>
         </tr></thead>
         <tbody>${d.items.map((it) => html`
           <tr>
@@ -89,8 +89,8 @@ export function mount(el) {
             <td class="num mono">${it.toxic_proba.toFixed(3)}</td>
             <td>${it.true_label === null
               ? html`<span class="fb-label-btns">
-                  <button class="btn btn-sm" data-label="0" data-id="${it.id}" ${state.busy.has(it.id) ? "disabled" : ""} title="정상 댓글이 맞음">정상</button>
-                  <button class="btn btn-sm" data-label="1" data-id="${it.id}" ${state.busy.has(it.id) ? "disabled" : ""} title="주의 댓글이 맞음">주의</button>
+                  <button class="btn btn-sm" data-label="0" data-id="${it.id}" ${state.busy.has(it.id) ? "disabled" : ""} title="긍정 피드백(중립 포함)이 맞음">긍정</button>
+                  <button class="btn btn-sm" data-label="1" data-id="${it.id}" ${state.busy.has(it.id) ? "disabled" : ""} title="부정 피드백이 맞음">부정</button>
                 </span>`
               : html`${labelBadge(it.true_label, it.true_label_name)} <span class="muted small">${fmtTime(it.labeled_at)}</span>`}</td>
             <td>${it.correct === null ? html`<span class="muted">미확인</span>`

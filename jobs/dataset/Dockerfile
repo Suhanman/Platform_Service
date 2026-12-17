@@ -1,5 +1,5 @@
 # 데이터셋 재생성 Job 이미지 (k8sapimd/dataset.md)
-#   docker build -t suhannugul/mentor:job-dataset_v1 .
+#   docker build -t suhannugul/mentor:job-dataset_v2 .   (v1: seed 항상 사용)
 #
 # seed.csv(NFS) + DB 피드백 → NFS 에 dataset-<날짜태그>.csv
 # 이미지에는 비밀번호·데이터를 넣지 않는다 (DB 계정은 Secret, 데이터는 NFS)

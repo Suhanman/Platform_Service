@@ -154,7 +154,7 @@ def test_label_once_then_conflict():
         bad_label = c.post(f"/api/v1/feedback/{rid}/label", json={"true_label": 2})
     assert r.status_code == 200
     item = r.json()
-    assert item["true_label"] == 0 and item["true_label_name"] == "정상" and item["correct"] is False
+    assert item["true_label"] == 0 and item["true_label_name"] == "긍정" and item["correct"] is False
     assert again.status_code == 409 and repo.rows[0]["true_label"] == 0   # 첫 정답 유지
     assert missing.status_code == 404
     assert bad_id.status_code == 400

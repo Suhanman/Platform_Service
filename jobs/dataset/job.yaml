@@ -28,10 +28,11 @@ spec:
       securityContext: {runAsUser: 1000, runAsGroup: 1000, runAsNonRoot: true}   # NFS 소유자 uid 1000
       containers:
         - name: export
-          image: suhannugul/mentor:job-dataset_v1
+          image: suhannugul/mentor:job-dataset_v2   # v2: SEED_FILE 빈 값 지원 (v1 은 롤백용)
           imagePullPolicy: IfNotPresent
           env:
             - {name: CSV_DIR, value: /csv}
+            - {name: SEED_FILE, value: ""}       # seed 사용 안 함 — DB 사람 정답만 (감정 분류 전환, sentiment_plan.md 0-2)
             - name: JOB_NAME
               valueFrom: {fieldRef: {fieldPath: "metadata.labels['job-name']"}}
           envFrom:
